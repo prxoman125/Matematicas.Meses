@@ -1,9 +1,11 @@
 import sympy as sp
 import streamlit as st
 
-st.set_page_config(page_title="Creador de Fórmulas", page_icon="🧮")
+st.set_page_config(page_title="Creador de Formulas")
 
-# Reduce el espacio vertical entre secciones
+if "formula_input" not in st.session_state:
+    st.session_state.formula_input = "(a + b) * c / 2"
+
 st.markdown(
     """
     <style>
@@ -24,18 +26,41 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.title("🧮 Creador de Fórmulas Matemáticas")
-st.write("Escribe cualquier fórmula usando letras o palabras como variables y asígnales el valor que quieras.")
+st.title("Creador de Formulas Matematicas")
+st.write("Escribe cualquier formula usando letras o palabras como variables y asignales el valor que quieras.")
+
+col_exp, col_btn = st.columns([3, 1])
+with col_exp:
+    exponente_sel = st.selectbox(
+        "Exponente",
+        options=["^2", "^3", "^4", "^5", "^(1/2)", "^(-1)"],
+    )
+with col_btn:
+    st.write("")
+    if st.button("Insertar exponente"):
+        st.session_state.formula_input = f"{st.session_state.formula_input}{exponente_sel}"
+        st.rerun()
 
 formula_input = st.text_input(
-    "Escribe tu fórmula:",
-    value="(a + b) * c / 2",
-    help="Puedes usar +, -, *, /, ** (potencias), y funciones como sqrt(), sin(), cos(), log(), etc.",
+    "Escribe tu formula:",
+    key="formula_input",
 )
 
 if formula_input.strip():
     try:
-        expr = sp.sympify(formula_input)
+        # SymPy acepta ^ como potencia cuando se usa parse_expr con transformaciones
+        from sympy.parsing.sympy_parser import (
+            convert_xor,
+            implicit_multiplication_application,
+            parse_expr,
+            standard_transformations,
+        )
+
+        transformaciones = standard_transformations + (
+            implicit_multiplication_application,
+            convert_xor,
+        )
+        expr = parse_expr(formula_input, transformations=transformaciones)
         variables = sorted(expr.free_symbols, key=lambda s: s.name)
 
         st.markdown('<hr class="compact-divider">', unsafe_allow_html=True)
@@ -54,7 +79,7 @@ if formula_input.strip():
                         key=f"var_{var.name}",
                     )
         else:
-            st.info("Tu fórmula no tiene variables (es una operación numérica directa).")
+            st.info("Tu formula no tiene variables (es una operacion numerica directa).")
 
         resultado_expr = expr.subs(valores)
         resultado_num = resultado_expr.evalf()
@@ -71,4 +96,4 @@ if formula_input.strip():
             st.success(f"**Resultado:** {resultado_num}")
 
     except Exception as e:
-        st.error(f"No se pudo entender la fórmula. Revisa que esté bien escrita.\n\n**Detalle:** {e}")
+        st.error(f"No se pudo entender la formula. Revisa que este bien escrita.\n\n**Detalle:** {e}")
